@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in - Code Playground</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--fg:#1d2733;--mut:#5b6877;--bd:#cfd8e3;--py:#3776ab;--ok:#0a7a3d;--err:#b3261e;--inp:#fff;--onpy:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--fg:#e6edf5;--mut:#9aa8b8;--bd:#2c3a49;--py:#5b9bd5;--ok:#4cc38a;--err:#ff8a80;--inp:#0f151c;--onpy:#08121c}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+main{width:min(430px,100%);background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 10px 34px #0002;padding:26px 24px}
+h1{margin:0 0 2px;font-size:22px}p.sub{margin:0 0 18px;color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:6px;margin-bottom:16px}.tabs button{flex:1;padding:9px;border:1px solid var(--bd);background:transparent;color:var(--fg);border-radius:8px;cursor:pointer;font:inherit}
+.tabs button[aria-selected=true]{background:var(--py);border-color:var(--py);color:var(--onpy);font-weight:600}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input{width:100%;padding:10px 11px;border:1px solid var(--bd);border-radius:8px;background:var(--inp);color:var(--fg);font:inherit}
+input:focus,button:focus-visible{outline:2px solid var(--py);outline-offset:1px}
+.pw{position:relative}.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;padding:6px 8px;font:inherit;font-size:13px}
+.go{width:100%;margin-top:18px;padding:11px;border:0;border-radius:8px;background:var(--py);color:var(--onpy);font:inherit;font-weight:600;cursor:pointer}.go[disabled]{opacity:.55;cursor:wait}
+.hint{font-size:12px;color:var(--mut);margin-top:4px}
+#msg{margin-top:14px;padding:10px 12px;border-radius:8px;font-size:14px;display:none;border:1px solid}
+#msg.ok{display:block;color:var(--ok);border-color:var(--ok)}#msg.err{display:block;color:var(--err);border-color:var(--err)}#msg.info{display:block;color:var(--fg);border-color:var(--bd)}
+#resend{display:none;margin-top:10px;background:none;border:0;color:var(--py);cursor:pointer;font:inherit;text-decoration:underline;padding:0}
+.lock{display:none;background:#fff4e5;color:#7a4a00;border:1px solid #f0c27b;border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+@media(prefers-color-scheme:dark){.lock{background:#3a2b10;color:#ffd699;border-color:#7a5a1f}}
+button.link{background:none;border:0;color:var(--py);cursor:pointer;font:inherit;text-decoration:underline;padding:0}.alt{margin-top:14px;text-align:center;font-size:14px}
+form[hidden]{display:none}.foot{margin-top:18px;font-size:12px;color:var(--mut);text-align:center}
+</style></head><body>
+<main>
+ <h1>🐍🐬 Code Playground</h1>
+ <p class="sub">Sign in to use the Python IDE and MySQL Workbench.</p>
+ <div id="lock" class="lock" role="alert"></div>
+ <div class="tabs" role="tablist"><button role="tab" id="t-in" aria-selected="true" aria-controls="f-in">Sign in</button><button role="tab" id="t-up" aria-selected="false" aria-controls="f-up">Create account</button></div>
+
+ <form id="f-in" autocomplete="on" novalidate>
+  <label for="li-email">Email</label><input id="li-email" type="email" autocomplete="username" required>
+  <label for="li-pw">Password</label><div class="pw"><input id="li-pw" type="password" autocomplete="current-password" required><button type="button" class="show" aria-label="Show password">Show</button></div>
+  <button class="go" type="submit">Sign in</button>
+  <div class="alt"><button type="button" class="link" id="forgot">Forgot your password?</button></div>
+ </form>
+
+ <form id="f-up" autocomplete="on" novalidate hidden>
+  <label for="su-name">Your name</label><input id="su-name" type="text" autocomplete="name" maxlength="80" required>
+  <label for="su-email">Email</label><input id="su-email" type="email" autocomplete="email" required>
+  <div class="hint">We send a verification link to this address. You must verify it before you can sign in.</div>
+  <label for="su-pw">Password</label><div class="pw"><input id="su-pw" type="password" autocomplete="new-password" required><button type="button" class="show" aria-label="Show password">Show</button></div>
+  <div class="hint">At least 8 characters, with a letter and a number.</div>
+  <label for="su-pw2">Confirm password</label><input id="su-pw2" type="password" autocomplete="new-password" required>
+  <button class="go" type="submit">Create account</button>
+ </form>
+
+ <form id="f-fp" novalidate hidden>
+  <h2 style="margin:0 0 4px;font-size:18px">Reset your password</h2><div class="hint">Enter the email you signed up with. If an account exists we will email you a link (valid for 1 hour, works once).</div>
+  <label for="fp-email">Email</label><input id="fp-email" type="email" autocomplete="username" required>
+  <button class="go" type="submit">Send reset link</button>
+  <div class="alt"><button type="button" class="link" id="fp-back">Back to sign in</button></div>
+ </form>
+
+ <form id="f-rs" novalidate hidden>
+  <h2 style="margin:0 0 4px;font-size:18px">Choose a new password</h2><div class="hint">At least 8 characters, with a letter and a number. You will be signed out on every device.</div>
+  <label for="rs-pw">New password</label><div class="pw"><input id="rs-pw" type="password" autocomplete="new-password" required><button type="button" class="show" aria-label="Show password">Show</button></div>
+  <label for="rs-pw2">Confirm new password</label><input id="rs-pw2" type="password" autocomplete="new-password" required>
+  <button class="go" type="submit">Set new password</button>
+  <div class="alt"><button type="button" class="link" id="rs-again" style="display:none">Request a new link</button> <button type="button" class="link" id="rs-back">Back to sign in</button></div>
+ </form>
+
+ <div id="msg" role="status" aria-live="polite"></div>
+ <button id="resend" type="button">Resend verification email</button>
+ <div class="foot">Only registered users with a verified email can use the compilers.</div>
+</main>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s);let AUTH_URL='',lastEmail='';
+const msg=(t,k)=>{const m=$('#msg');m.textContent=t;m.className=t?k:'';};
+const busy=(f,b)=>{f.querySelector('.go').disabled=b};
+async function call(obj){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+ try{const r=await fetch(AUTH_URL,{method:'POST',body:JSON.stringify(obj),signal:c.signal});const x=await r.text();
+  try{return JSON.parse(x)}catch(e){return{ok:false,error:'The sign-in service returned an unexpected answer. The administrator should check the Apps Script deployment.'}}}
+ catch(e){return{ok:false,error:'Could not reach the sign-in service. Please check your internet connection and try again.'}}finally{clearTimeout(t)}}
+function tab(w){for(const x of ['in','up','fp','rs'])$('#f-'+x).hidden=x!==w;$('.tabs').style.display=(w==='in'||w==='up')?'flex':'none';$('#t-in').setAttribute('aria-selected',w==='in');$('#t-up').setAttribute('aria-selected',w==='up');$('#resend').style.display='none';msg('')}
+$('#t-in').onclick=()=>tab('in');$('#t-up').onclick=()=>tab('up');
+document.querySelectorAll('.show').forEach(b=>b.onclick=()=>{const i=b.previousElementSibling,h=i.type==='password';i.type=h?'text':'password';b.textContent=h?'Hide':'Show';b.setAttribute('aria-label',h?'Hide password':'Show password')});
+const nextPage=()=>{const n=new URLSearchParams(location.search).get('next');return n==='admin.html'?'admin.html':'index.html'};
+function save(res){try{localStorage.setItem('cp_token',res.token);localStorage.setItem('cp_user',JSON.stringify(res.user));localStorage.setItem('cp_exp',String(res.expiresAt))}catch(e){}}
+async function toServer(token){ // lets start_server.py set its HttpOnly session cookie. On plain static hosting there is no such server: whatever the host answers (404/405/403/501/an HTML page) is NOT our server, and signing in simply continues.
+ try{const r=await fetch('__auth/login',{method:'POST',headers:{'X-CodePlay':'1','Content-Type':'application/json'},body:JSON.stringify({token})});
+  const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
+  if(j&&typeof j==='object'&&'ok' in j)return j.ok===true;                      // it IS start_server.py: believe its answer
+  if(/^(forbidden (host|origin)|missing X-CodePlay)/.test(t))return false;         // start_server.py refusing this address
+  return true}catch(e){return true}}
+$('#f-in').onsubmit=async e=>{e.preventDefault();const f=e.target,email=$('#li-email').value.trim(),pw=$('#li-pw').value;lastEmail=email;
+ $('#resend').style.display='none';if(!email||!pw)return msg('Please enter your email and password.','err');
+ busy(f,true);msg('Signing in…','info');const r=await call({action:'login',email,password:pw});
+ if(!r.ok){busy(f,false);msg(r.error||'Sign-in failed.','err');if(r.code==='unverified')$('#resend').style.display='inline';return}
+ save(r);if(!(await toServer(r.token))){busy(f,false);localStorage.removeItem('cp_token');return msg('The server did not accept this sign-in. Please try again.','err')}
+ msg('Signed in. Opening the app…','ok');location.replace(nextPage())};
+$('#f-up').onsubmit=async e=>{e.preventDefault();const f=e.target,name=$('#su-name').value.trim(),email=$('#su-email').value.trim(),pw=$('#su-pw').value;
+ if(!name||!email||!pw)return msg('Please fill in every field.','err');if(pw!==$('#su-pw2').value)return msg('The two passwords do not match.','err');
+ busy(f,true);msg('Creating your account…','info');const r=await call({action:'signup',name,email,password:pw});busy(f,false);
+ if(!r.ok)return msg(r.error||'Sign-up failed.','err');lastEmail=email;f.reset();msg(r.message||'Check your email for the verification link.','ok');$('#li-email').value=email;
+ setTimeout(()=>{tab('in');msg(r.message||'Check your email for the verification link, then sign in.','ok')},1500)};
+let RESET='';
+function handleHash(){      // link from the reset email: the token is in the #fragment, so it is never sent to any server
+ const rm=/^#reset=([0-9a-f]{64})$/.exec(location.hash);
+ if(rm){RESET=rm[1];try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}tab('rs');return true}
+ if(location.hash.indexOf('#reset=')===0){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}tab('fp');msg('That reset link is not valid. Request a new one below.','err');return true}
+ return false}
+window.addEventListener('hashchange',()=>{if(AUTH_URL)handleHash()});   // the link was opened in a tab that already shows this page
+$('#forgot').onclick=()=>{const e=$('#li-email').value.trim();tab('fp');$('#fp-email').value=e};
+$('#fp-back').onclick=()=>tab('in');$('#rs-back').onclick=()=>tab('in');$('#rs-again').onclick=()=>{RESET='';tab('fp')};
+$('#f-fp').onsubmit=async e=>{e.preventDefault();const f=e.target,email=$('#fp-email').value.trim();if(!email)return msg('Please enter your email address.','err');
+ busy(f,true);msg('Sending…','info');const r=await call({action:'forgot',email});busy(f,false);
+ msg(r.ok?(r.message||'If an account exists, a reset link has been sent.'):(r.error||'Could not send the email.'),r.ok?'ok':'err')};
+$('#f-rs').onsubmit=async e=>{e.preventDefault();const f=e.target,pw=$('#rs-pw').value;if(!pw)return msg('Please choose a new password.','err');if(pw!==$('#rs-pw2').value)return msg('The two passwords do not match.','err');
+ busy(f,true);msg('Saving…','info');const r=await call({action:'reset',token:RESET,password:pw});busy(f,false);
+ if(r.ok){RESET='';f.reset();tab('in');msg(r.message||'Your password has been changed. Please sign in.','ok');return}
+ msg(r.error||'Could not change the password.','err');if(r.code==='badlink'){RESET='';$('#rs-again').style.display='inline'}};
+$('#resend').onclick=async()=>{if(!lastEmail)return;$('#resend').style.display='none';const r=await call({action:'resend',email:lastEmail});msg(r.ok?(r.message||'A new verification email has been sent.'):(r.error||'Could not send the email.'),r.ok?'ok':'err')};
+(async()=>{
+ let cfg={};try{const r=await fetch('auth_config.json',{cache:'no-store'});cfg=await r.json()}catch(e){}
+ AUTH_URL=String(cfg.auth_url||'').trim();
+ if(!/^https:\/\/script\.google\.com\/(a\/macros\/[A-Za-z0-9.-]+\/|macros\/)s\/[A-Za-z0-9_-]+\/exec$/.test(AUTH_URL)){
+  AUTH_URL='';const l=$('#lock');l.style.display='block';l.textContent='Sign-in is not set up yet. The administrator must deploy the Apps Script service and put its Web app URL in auth_config.json (see SETUP-AUTH.md). Until then nobody can open the app.';
+  document.querySelectorAll('form button, .tabs button').forEach(b=>b.disabled=true);return}
+ if(handleHash())return;
+ const t=localStorage.getItem('cp_token');if(t){const r=await call({action:'session',token:t});if(r.ok&&await toServer(t)){location.replace(nextPage());return}localStorage.removeItem('cp_token')}
+})();
+})();
+</script></body></html>

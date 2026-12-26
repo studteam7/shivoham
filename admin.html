@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin dashboard - Code Playground</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--fg:#1d2733;--mut:#5b6877;--bd:#cfd8e3;--py:#3776ab;--ok:#0a7a3d;--warn:#9a6700;--err:#b3261e;--inp:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--fg:#e6edf5;--mut:#9aa8b8;--bd:#2c3a49;--py:#5b9bd5;--ok:#4cc38a;--warn:#e3b341;--err:#ff8a80;--inp:#0f151c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:19px}h2{font-size:16px;margin:22px 0 8px}.who{color:var(--mut);font-size:13px}
+.btn{font:inherit;padding:6px 11px;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:7px;cursor:pointer}.btn:hover{border-color:var(--py)}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.danger{color:var(--err)}.btn.pri{background:var(--py);border-color:var(--py);color:#fff}
+main{max-width:1150px;margin:0 auto;padding:16px 18px 40px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:24px}.stat span{color:var(--mut);font-size:12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}.tools input,.tools select{font:inherit;padding:7px 9px;border:1px solid var(--bd);border-radius:7px;background:var(--inp);color:var(--fg)}.tools input{flex:1;min-width:180px}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}tr:last-child td{border-bottom:0}
+.acts{display:flex;gap:5px;flex-wrap:wrap}#rows td:first-child{white-space:normal;max-width:210px;overflow-wrap:anywhere}#rows td:last-child{min-width:370px}.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid}
+.p-active{color:var(--ok)}.p-pending{color:var(--warn)}.p-disabled{color:var(--err)}.p-admin{color:var(--py)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;display:none;max-width:90vw;z-index:9}
+.empty{padding:18px;color:var(--mut)}#gate{padding:40px 18px;text-align:center;color:var(--mut)}
+</style></head><body>
+<header><div><h1>🛡️ Admin dashboard</h1><div class="who" id="who"></div></div>
+ <div><a class="btn" href="index.html" style="text-decoration:none;display:inline-block">← Back to app</a> <button class="btn" id="refresh">↻ Refresh</button> <button class="btn" id="out">Sign out</button></div></header>
+<div id="gate">Checking your administrator session…</div>
+<main id="main" hidden>
+ <div class="stats" id="stats"></div>
+ <div class="tools"><input id="q" type="search" placeholder="Search name or email" aria-label="Search users"><select id="flt" aria-label="Filter"><option value="">All accounts</option><option value="active">Active</option><option value="pending">Waiting for email verification</option><option value="disabled">Disabled</option><option value="admin">Administrators</option></select></div>
+ <div class="wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined (IST)</th><th>Last sign-in (IST)</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table><div id="none" class="empty" hidden>No matching users.</div></div>
+ <h2>Recent activity</h2><div class="wrap"><table><thead><tr><th>When (IST)</th><th>By</th><th>Action</th><th>Account</th><th>Detail</th></tr></thead><tbody id="aud"></tbody></table></div>
+</main><div id="toast" role="status" aria-live="polite"></div>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s);let AUTH_URL='',TOKEN='',ME='',DATA=null;
+const fmt=ms=>ms?new Date(ms).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}):'-';
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)};
+async function call(obj){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+ try{const r=await fetch(AUTH_URL,{method:'POST',body:JSON.stringify(Object.assign({token:TOKEN},obj)),signal:c.signal});const x=await r.text();try{return JSON.parse(x)}catch(e){return{ok:false,error:'Unexpected answer from the sign-in service.'}}}
+ catch(e){return{ok:false,error:'Could not reach the sign-in service.'}}finally{clearTimeout(t)}}
+function el(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){if(k==='class')e.className=props[k];else if(k.startsWith('on'))e[k]=props[k];else e.setAttribute(k,props[k])}for(const c of kids)e.append(c);return e}   // text only: never innerHTML with user data
+const goLogin=()=>{try{['cp_token','cp_user','cp_exp'].forEach(k=>localStorage.removeItem(k))}catch(e){}fetch('__auth/logout',{method:'POST',headers:{'X-CodePlay':'1'}}).catch(()=>{}).finally(()=>location.replace('login.html?next=admin.html'))};
+function stats(u){const n=f=>u.filter(f).length,s=[['Total accounts',u.length],['Active',n(x=>x.status==='active')],['Waiting for verification',n(x=>x.status==='pending')],['Disabled',n(x=>x.status==='disabled')],['Administrators',n(x=>x.role==='admin')],['Locked (wrong passwords)',n(x=>x.locked)],['Emails left today',DATA.mailQuota<0?'?':DATA.mailQuota]];
+ const b=$('#stats');b.replaceChildren(...s.map(([l,v])=>el('div',{class:'stat'},el('b',{},String(v)),el('span',{},l))))}
+async function act(label,payload,confirmText){if(confirmText&&!confirm(confirmText))return;const r=await call(payload);if(r.code==='auth'||r.code==='forbidden'){toast(r.error);return setTimeout(goLogin,1200)}toast(r.ok?(r.message||label+' done.'):(r.error||'Failed.'));if(r.ok)load()}
+function render(){const q=$('#q').value.trim().toLowerCase(),f=$('#flt').value,tb=$('#rows');
+ const list=DATA.users.filter(u=>(!q||u.name.toLowerCase().includes(q)||u.email.includes(q))&&(!f||(f==='admin'?u.role==='admin':u.status===f)));
+ tb.replaceChildren(...list.map(u=>{const me=u.email===ME,e=u.email;
+  const b=(t,cls,fn,dis)=>{const x=el('button',{class:'btn '+(cls||''),type:'button'},t);x.onclick=fn;if(dis)x.disabled=true;return x};
+  const acts=el('div',{class:'acts'});
+  if(u.status==='pending')acts.append(b('Resend verification','',()=>act('Resend',{action:'admin_resend',email:e})));
+  else{acts.append(b(u.status==='active'?'Disable':'Enable','',()=>act('Update',{action:'admin_update',email:e,status:u.status==='active'?'disabled':'active'}),me));
+   acts.append(b(u.role==='admin'?'Remove admin':'Make admin','',()=>act('Update',{action:'admin_update',email:e,role:u.role==='admin'?'user':'admin'},u.role==='admin'?null:'Give '+e+' full administrator rights?'),me))}
+  if(u.locked)acts.append(b('Unlock','',()=>act('Unlock',{action:'admin_unlock',email:e})));
+  if(u.status==='active'&&!me)acts.append(b('Send reset link','',()=>act('Reset',{action:'admin_reset',email:e},'Email a password-reset link to '+e+'?')));
+  acts.append(b('Delete','danger',()=>act('Delete',{action:'admin_delete',email:e},'Permanently delete '+e+'? This cannot be undone.'),me));
+  return el('tr',{},el('td',{},u.name+(me?' (you)':'')),el('td',{},e),el('td',{},el('span',{class:'pill '+(u.role==='admin'?'p-admin':'')},u.role)),
+   el('td',{},el('span',{class:'pill p-'+u.status},u.status==='pending'?'pending (unverified)':u.status)),el('td',{},fmt(u.createdAt)),el('td',{},fmt(u.lastLogin)),el('td',{},acts))}));
+ $('#none').hidden=list.length>0;
+ $('#aud').replaceChildren(...DATA.audit.map(a=>el('tr',{},el('td',{},fmt(a.time)),el('td',{},a.actor),el('td',{},a.action),el('td',{},a.target),el('td',{},a.detail))))}
+async function load(){const r=await call({action:'admin_list'});
+ if(!r.ok){if(r.code==='auth')return goLogin();$('#gate').textContent=r.code==='forbidden'?'Administrator access required.':(r.error||'Could not load.');$('#gate').hidden=false;$('#main').hidden=true;return}
+ DATA=r;ME=r.me;$('#who').textContent='Signed in as '+ME;$('#gate').hidden=true;$('#main').hidden=false;stats(r.users);render()}
+$('#q').oninput=render;$('#flt').onchange=render;$('#refresh').onclick=load;$('#out').onclick=async()=>{await call({action:'logout'});goLogin()};
+(async()=>{
+ let cfg={};try{cfg=await(await fetch('auth_config.json',{cache:'no-store'})).json()}catch(e){}
+ AUTH_URL=String(cfg.auth_url||'').trim();TOKEN=localStorage.getItem('cp_token')||'';
+ if(!AUTH_URL||!TOKEN)return location.replace('login.html?next=admin.html');
+ load()})();
+})();
+</script></body></html>
